@@ -198,9 +198,16 @@ app.put('/api/products/:id', requireAdmin, upload.single('image'), (req, res) =>
   }
 
   let imageUrl = existing.imageUrl;
+  let gallery = Array.isArray(existing.gallery) ? existing.gallery : undefined;
   if (req.file) {
     deleteUploadIfLocal(existing.imageUrl);
     imageUrl = `/uploads/${req.file.filename}`;
+    if (gallery && gallery.length > 0) {
+      gallery = [
+        { ...gallery[0], url: imageUrl },
+        ...gallery.slice(1).filter((item) => item?.url && item.url !== existing.imageUrl),
+      ];
+    }
   }
 
   const updated = {
@@ -209,6 +216,7 @@ app.put('/api/products/:id', requireAdmin, upload.single('image'), (req, res) =>
     category,
     description,
     imageUrl,
+    ...(gallery ? { gallery } : {}),
     updatedAt: new Date().toISOString(),
   };
 
@@ -225,7 +233,15 @@ app.delete('/api/products/:id', requireAdmin, (req, res) => {
   }
 
   const [removed] = db.products.splice(idx, 1);
-  deleteUploadIfLocal(removed.imageUrl);
+  const urlsToRemove = new Set([removed.imageUrl]);
+  if (Array.isArray(removed.gallery)) {
+    for (const item of removed.gallery) {
+      if (item?.url) urlsToRemove.add(item.url);
+    }
+  }
+  for (const url of urlsToRemove) {
+    deleteUploadIfLocal(url);
+  }
   writeDb(db);
   return res.json({ ok: true, id: removed.id });
 });

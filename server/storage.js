@@ -32,9 +32,13 @@ const DEFAULT_DB = {
       category: "Men's Wellness",
       description:
         'Traditional Ayurvedic preparation (Ref: Sahasrayogam, 200g) crafted to support natural energy, digestion, and everyday vitality.',
-      imageUrl: '/uploads/ikshuradi-lehyam-natural.jpg',
+      imageUrl: '/uploads/ikshuradi-lehyam-pack.jpg',
+      gallery: [
+        { url: '/uploads/ikshuradi-lehyam-pack.jpg', label: 'Product Pack' },
+        { url: '/uploads/ikshuradi-lehyam-natural.jpg', label: 'Brochure' },
+      ],
       createdAt: '2026-12-14T14:55:00.000Z',
-      updatedAt: '2026-12-14T14:55:00.000Z',
+      updatedAt: '2026-12-30T06:26:00.000Z',
     },
     {
       id: 'prod-d10-dia-care-powder',
@@ -42,9 +46,13 @@ const DEFAULT_DB = {
       category: 'Blood Sugar Care',
       description:
         'Ayurvedic herbal powder preparation (200g) formulated without added preservatives to support healthy blood sugar routines and daily living.',
-      imageUrl: '/uploads/d10-dia-care-powder.jpg',
+      imageUrl: '/uploads/d10-dia-care-powder-pack.jpg',
+      gallery: [
+        { url: '/uploads/d10-dia-care-powder-pack.jpg', label: 'Product Pack' },
+        { url: '/uploads/d10-dia-care-powder.jpg', label: 'Brochure' },
+      ],
       createdAt: '2026-12-14T14:55:00.000Z',
-      updatedAt: '2026-12-14T14:55:00.000Z',
+      updatedAt: '2026-12-30T06:26:00.000Z',
     },
     {
       id: 'prod-ajamamsarasayanam-500g',
@@ -52,9 +60,13 @@ const DEFAULT_DB = {
       category: 'General Health & Wellness',
       description:
         'Traditional Ayurvedic preparation (500g) valued for supporting strength, vitality, and overall everyday wellness.',
-      imageUrl: '/uploads/ajamamsarasayanam-500g.jpg',
+      imageUrl: '/uploads/ajamamsarasayanam-500g-pack.jpg',
+      gallery: [
+        { url: '/uploads/ajamamsarasayanam-500g-pack.jpg', label: 'Product Pack' },
+        { url: '/uploads/ajamamsarasayanam-500g.jpg', label: 'Brochure' },
+      ],
       createdAt: '2026-12-14T14:55:00.000Z',
-      updatedAt: '2026-12-14T14:55:00.000Z',
+      updatedAt: '2026-12-30T06:26:00.000Z',
     },
     {
       id: 'prod-dia-yoga-range',
@@ -72,9 +84,13 @@ const DEFAULT_DB = {
       category: "Men's Wellness",
       description:
         'Sahasrayogam-referenced Ayurvedic lehyam formulation traditionally chosen to support stamina, strength, and daily vigor.',
-      imageUrl: '/uploads/ikshuradi-lehyam-vitality.jpg',
+      imageUrl: '/uploads/ikshuradi-lehyam-vitality-pack.jpg',
+      gallery: [
+        { url: '/uploads/ikshuradi-lehyam-vitality-pack.jpg', label: 'Product Pack' },
+        { url: '/uploads/ikshuradi-lehyam-vitality.jpg', label: 'Brochure' },
+      ],
       createdAt: '2026-12-14T14:55:00.000Z',
-      updatedAt: '2026-12-14T14:55:00.000Z',
+      updatedAt: '2026-12-30T06:26:00.000Z',
     },
     {
       id: 'prod-dia-yoga-combo',

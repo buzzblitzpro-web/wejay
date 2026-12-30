@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Eye,
@@ -12,6 +12,29 @@ import {
 import { CATEGORY_NAMES, PRODUCT_CATEGORIES } from '../data/categories';
 import { buildProductEnquiryMessage, buildWhatsAppUrl } from '../utils/whatsapp';
 
+function getProductImages(product) {
+  if (!product) return [];
+  const raw = Array.isArray(product.gallery) && product.gallery.length > 0
+    ? product.gallery
+    : product.imageUrl
+      ? [{ url: product.imageUrl, label: 'Product' }]
+      : [];
+
+  const seen = new Set();
+  return raw.filter((item) => {
+    if (!item?.url || seen.has(item.url)) return false;
+    seen.add(item.url);
+    return true;
+  });
+}
+
+function getShortLabel(label, index) {
+  if (!label) return index === 0 ? 'Pack' : 'Poster';
+  if (/pack/i.test(label)) return 'Pack';
+  if (/brochure|poster/i.test(label)) return 'Brochure';
+  return label;
+}
+
 export default function ProductGallery({
   products,
   loading,
@@ -22,6 +45,12 @@ export default function ProductGallery({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [previewProduct, setPreviewProduct] = useState(null);
+  const [cardImageIndex, setCardImageIndex] = useState({});
+  const [modalImageIndex, setModalImageIndex] = useState(0);
+
+  useEffect(() => {
+    setModalImageIndex(0);
+  }, [previewProduct?.id]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -41,6 +70,15 @@ export default function ProductGallery({
     return match ? match.badgeBg : 'bg-forest-100 text-forest-900 border-forest-200';
   };
 
+  const openPreview = (product, initialIndex = 0) => {
+    setPreviewProduct(product);
+    setModalImageIndex(initialIndex);
+  };
+
+  const previewImages = previewProduct ? getProductImages(previewProduct) : [];
+  const activePreviewImage = previewImages[modalImageIndex] || previewImages[0] || null;
+  const contactPhone = settings?.phoneNumber || '+91 8586007645';
+
   return (
     <section id="products" className="cream-botanical-bg relative py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -55,8 +93,9 @@ export default function ProductGallery({
               <span className="text-forest-700">Preparations</span>
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-bark-700 sm:text-base">
-              Browse our distributed Ayurvedic products below. Click any product image to view it
-              full size or tap <strong>WhatsApp Enquiry</strong> to chat directly with our team.
+              Browse our distributed Ayurvedic products below. Switch between product pack photos
+              and brochures, click to inspect full size, or tap <strong>WhatsApp Enquiry</strong>{' '}
+              to chat directly with our team.
             </p>
           </div>
 
@@ -100,13 +139,19 @@ export default function ProductGallery({
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="h-[460px] animate-pulse rounded-3xl border border-forest-900/10 bg-cream-200/60"
+                className="h-[520px] animate-pulse rounded-3xl border border-forest-900/10 bg-cream-200/60"
               />
             ))}
           </div>
         ) : filteredProducts.length > 0 ? (
           <div className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {filteredProducts.map((product) => {
+              const images = getProductImages(product);
+              const activeIdx = cardImageIndex[product.id] ?? 0;
+              const currentImage = images[activeIdx] || images[0];
+              const hasMultipleImages = images.length > 1;
+              const isPackView = activeIdx === 0 && hasMultipleImages;
+
               const waHref = buildWhatsAppUrl(
                 settings?.whatsappNumber,
                 buildProductEnquiryMessage(product)
@@ -115,41 +160,80 @@ export default function ProductGallery({
               return (
                 <article
                   key={product.id}
-                  className="glass-card group flex flex-col overflow-hidden rounded-3xl shadow-glass transition-all duration-300 hover:-translate-y-1.5 hover:shadow-glow"
+                  className="glass-card group flex flex-col overflow-hidden rounded-3xl border border-forest-900/10 shadow-glass transition-all duration-300 hover:-translate-y-1.5 hover:shadow-glow"
                 >
                   {/* Full uncropped product image showcase */}
                   <div
-                    onClick={() => setPreviewProduct(product)}
+                    onClick={() => openPreview(product, activeIdx)}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        setPreviewProduct(product);
+                        openPreview(product, activeIdx);
                       }
                     }}
-                    className="relative aspect-[4/5] cursor-pointer overflow-hidden bg-gradient-to-b from-cream-100 via-white to-cream-50 p-3"
+                    className={`relative aspect-[3/4] cursor-pointer overflow-hidden bg-gradient-to-b from-[#f8f3e7] via-[#f6efe0] to-[#efe7d6] ${
+                      isPackView ? 'p-0' : 'p-2.5'
+                    }`}
                   >
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name}
-                      loading="lazy"
-                      className="h-full w-full rounded-2xl object-contain transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
+                    {currentImage && (
+                      <img
+                        src={currentImage.url}
+                        alt={`${product.name} — ${currentImage.label}`}
+                        loading="lazy"
+                        className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.03] ${
+                          isPackView ? 'object-cover object-center' : 'rounded-2xl object-contain'
+                        }`}
+                      />
+                    )}
+
                     <span
-                      className={`absolute left-5 top-5 rounded-full border px-3 py-1 text-[11px] font-bold shadow-sm backdrop-blur-md ${getBadgeClass(
+                      className={`absolute left-4 top-4 rounded-full border px-3 py-1 text-[11px] font-bold shadow-sm backdrop-blur-md ${getBadgeClass(
                         product.category
                       )}`}
                     >
                       {product.category}
                     </span>
-                    <span className="absolute bottom-5 right-5 inline-flex items-center gap-1.5 rounded-full bg-forest-950/80 px-3 py-1.5 text-xs font-bold text-turmeric-200 opacity-0 shadow-md backdrop-blur-sm transition-all duration-300 group-hover:opacity-100">
+
+                    {hasMultipleImages && (
+                      <div
+                        className="absolute bottom-4 left-4 z-10 inline-flex items-center gap-0.5 rounded-full border border-forest-950/10 bg-white/90 p-1 shadow-md backdrop-blur-md"
+                        onClick={(e) => e.stopPropagation()}
+                        role="tablist"
+                        aria-label={`Images for ${product.name}`}
+                      >
+                        {images.map((img, idx) => {
+                          const isSelected = idx === activeIdx;
+                          return (
+                            <button
+                              key={img.url}
+                              type="button"
+                              role="tab"
+                              aria-selected={isSelected}
+                              onClick={() =>
+                                setCardImageIndex((prev) => ({ ...prev, [product.id]: idx }))
+                              }
+                              className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide transition ${
+                                isSelected
+                                  ? 'bg-forest-900 text-turmeric-200 shadow-sm'
+                                  : 'text-forest-900/75 hover:bg-cream-100 hover:text-forest-950'
+                              }`}
+                            >
+                              {getShortLabel(img.label, idx)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-forest-950/80 px-3 py-1.5 text-xs font-bold text-turmeric-200 opacity-0 shadow-md backdrop-blur-sm transition-all duration-300 group-hover:opacity-100">
                       <Eye className="h-3.5 w-3.5" />
                       <span>Zoom</span>
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between p-6 pt-4">
+                  <div className="flex flex-1 flex-col justify-between p-6 pt-5">
                     <div>
                       <h3 className="font-display text-2xl font-bold text-forest-950">
                         {product.name}
@@ -172,7 +256,7 @@ export default function ProductGallery({
                       </a>
                       <button
                         type="button"
-                        onClick={() => setPreviewProduct(product)}
+                        onClick={() => openPreview(product, activeIdx)}
                         className="rounded-2xl border border-forest-900/15 bg-white px-3.5 py-3 text-xs font-bold text-forest-900 transition hover:bg-turmeric-50"
                         aria-label={`View details for ${product.name}`}
                       >
@@ -240,8 +324,12 @@ export default function ProductGallery({
           role="dialog"
           aria-modal="true"
           aria-label={previewProduct.name}
+          onClick={() => setPreviewProduct(null)}
         >
-          <div className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-cream-50 shadow-2xl">
+          <div
+            className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-cream-50 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={() => setPreviewProduct(null)}
@@ -251,13 +339,43 @@ export default function ProductGallery({
               <X className="h-5 w-5" />
             </button>
             <div className="grid md:grid-cols-12">
-              <div className="md:col-span-7 flex items-center justify-center bg-gradient-to-b from-cream-100 to-white p-4">
-                <img
-                  src={previewProduct.imageUrl}
-                  alt={previewProduct.name}
-                  className="max-h-[70vh] w-full rounded-2xl object-contain"
-                />
+              <div className="md:col-span-7 flex flex-col items-center justify-center bg-gradient-to-b from-[#f8f3e7] to-[#efe7d6] p-4 sm:p-6">
+                {activePreviewImage && (
+                  <img
+                    src={activePreviewImage.url}
+                    alt={`${previewProduct.name} — ${activePreviewImage.label}`}
+                    className="max-h-[62vh] w-full rounded-2xl object-contain"
+                  />
+                )}
+
+                {previewImages.length > 1 && (
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                    {previewImages.map((img, idx) => {
+                      const isSelected = idx === modalImageIndex;
+                      return (
+                        <button
+                          key={img.url}
+                          type="button"
+                          onClick={() => setModalImageIndex(idx)}
+                          className={`group/thumb flex items-center gap-2 rounded-2xl border p-1.5 pr-3 text-left transition ${
+                            isSelected
+                              ? 'border-forest-800 bg-white shadow-md ring-2 ring-turmeric-400/70'
+                              : 'border-forest-900/15 bg-white/70 hover:bg-white'
+                          }`}
+                        >
+                          <img
+                            src={img.url}
+                            alt={img.label}
+                            className="h-12 w-10 rounded-xl object-cover"
+                          />
+                          <span className="text-xs font-bold text-forest-950">{img.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
+
               <div className="md:col-span-5 flex flex-col justify-between p-6 sm:p-7">
                 <div>
                   <span
@@ -290,7 +408,8 @@ export default function ProductGallery({
                     <span>Enquire on WhatsApp</span>
                   </a>
                   <p className="text-center text-[11px] text-bark-600">
-                    Opens WhatsApp (+91 8586007645) with &ldquo;{previewProduct.name}&rdquo; pre-filled.
+                    Opens WhatsApp ({contactPhone}) with &ldquo;{previewProduct.name}&rdquo;
+                    pre-filled.
                   </p>
                 </div>
               </div>
