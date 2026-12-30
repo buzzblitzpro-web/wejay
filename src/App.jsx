@@ -9,17 +9,12 @@ import Navbar from './components/Navbar';
 import ProductCategories from './components/ProductCategories';
 import ProductGallery from './components/ProductGallery';
 import WhyChooseUs from './components/WhyChooseUs';
+import { DEFAULT_PRODUCTS, DEFAULT_SETTINGS } from './data/products';
 
 export default function App() {
-  const [products, setProducts] = useState([]);
-  const [settings, setSettings] = useState({
-    whatsappNumber: '918586007645',
-    phoneNumber: '+91 8586007645',
-    email: '',
-    address: 'Padikalath Building, Chungam, Thrissur, Kerala',
-    businessHours: 'Mon – Sat · 9:00 AM – 6:30 PM',
-  });
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [products, setProducts] = useState(DEFAULT_PRODUCTS);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [loadingProducts, setLoadingProducts] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All');
   const [adminOpen, setAdminOpen] = useState(false);
 
@@ -29,18 +24,22 @@ export default function App() {
         fetch('/api/products'),
         fetch('/api/settings'),
       ]);
-      if (prodRes.ok) {
+      const prodIsJson = prodRes.headers.get('content-type')?.includes('application/json');
+      if (prodRes.ok && prodIsJson) {
         const prodData = await prodRes.json();
-        setProducts(Array.isArray(prodData.products) ? prodData.products : []);
+        if (Array.isArray(prodData.products)) {
+          setProducts(prodData.products);
+        }
       }
-      if (setRes.ok) {
+      const setIsJson = setRes.headers.get('content-type')?.includes('application/json');
+      if (setRes.ok && setIsJson) {
         const setData = await setRes.json();
         if (setData.settings) {
           setSettings(setData.settings);
         }
       }
     } catch {
-      // Backend unreachable fallback
+      // Static hosting fallback (e.g. Vercel) keeps DEFAULT_PRODUCTS & DEFAULT_SETTINGS
     } finally {
       setLoadingProducts(false);
     }
